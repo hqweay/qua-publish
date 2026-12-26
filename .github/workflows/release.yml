@@ -1,0 +1,23 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check plugin.json version matches tag
+        run: |
+          node -e "const m=require('./plugin.json'); const v=process.env.GITHUB_REF_NAME.replace(/^v/,''); if (m.version!==v){console.error('plugin.json version '+m.version+' != tag '+process.env.GITHUB_REF_NAME); process.exit(1)}"
+      - name: Pack plugin.zip
+        run: zip -r plugin.zip plugin.json index.js lib panel.html panel.css panel.js README.md LICENSE
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" plugin.zip --title "$GITHUB_REF_NAME" --generate-notes
